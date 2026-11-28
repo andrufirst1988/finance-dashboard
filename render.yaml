@@ -1,0 +1,23 @@
+# Render Blueprint — creates the web service and its persistent disk.
+# In Render: New → Blueprint → pick this repository.
+services:
+  - type: web
+    name: finance-dashboard
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # A persistent disk needs a paid instance type. On the free plan the database
+    # would be wiped on every deploy/restart, so "starter" is the minimum that works.
+    plan: starter
+    region: oregon
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # You'll be asked to fill these in when you create the Blueprint.
+      - key: PB_ADMIN_EMAIL
+        sync: false
+      - key: PB_ADMIN_PASSWORD
+        sync: false
+    disk:
+      name: pb-data
+      mountPath: /pb/pb_data
+      sizeGB: 1

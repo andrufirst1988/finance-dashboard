@@ -1,0 +1,7 @@
+pb_data
+pocketbase
+.git
+.gitignore
+.DS_Store
+*.md
+start.sh

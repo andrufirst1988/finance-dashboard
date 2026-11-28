@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finance Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sign in / sign up -->
+  <section class="auth-screen" id="authScreen" hidden>
+    <form class="auth-card" id="authForm" novalidate>
+      <div class="logo big" aria-hidden="true">💰</div>
+      <h1 id="authTitle">Welcome back</h1>
+      <p class="muted" id="authSubtitle">Sign in to see your finances.</p>
+
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" autocomplete="email" required placeholder="you@example.com" />
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters" />
+      </label>
+
+      <p class="form-error" id="authError" role="alert"></p>
+
+      <button type="submit" class="btn btn-primary btn-block" id="authSubmit">Sign in</button>
+      <p class="auth-switch">
+        <span id="authSwitchText">New here?</span>
+        <button type="button" class="link-btn" id="authSwitch">Create an account</button>
+      </p>
+    </form>
+  </section>
+
+  <!-- Full-page loader -->
+  <div class="loader" id="loader"><div class="spinner"></div><p id="loaderText">Connecting…</p></div>
+
+  <div class="app" id="app" hidden>
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">💰</div>
+        <div>
+          <h1>My Finances</h1>
+          <p class="subtitle">Track every rupee, dollar and cent</p>
+        </div>
+      </div>
+
+      <div class="month-nav" aria-label="Choose month">
+        <button class="icon-btn" id="prevMonth" title="Previous month" aria-label="Previous month">‹</button>
+        <button class="month-label" id="monthLabel" title="Jump to current month">November 2026</button>
+        <button class="icon-btn" id="nextMonth" title="Next month" aria-label="Next month">›</button>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="themeToggle" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
+        <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">⚙️</button>
+        <button class="btn btn-primary" id="addBtn">
+          <span aria-hidden="true">＋</span> Add transaction
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- KPI cards -->
+      <section class="kpis" aria-label="Summary">
+        <article class="card kpi">
+          <div class="kpi-icon income" aria-hidden="true">↓</div>
+          <div>
+            <p class="kpi-label">Income</p>
+            <p class="kpi-value" id="kpiIncome">$0.00</p>
+            <p class="kpi-sub" id="kpiIncomeSub">&nbsp;</p>
+          </div>
+        </article>
+        <article class="card kpi">
+          <div class="kpi-icon expense" aria-hidden="true">↑</div>
+          <div>
+            <p class="kpi-label">Expenses</p>
+            <p class="kpi-value" id="kpiExpense">$0.00</p>
+            <p class="kpi-sub" id="kpiExpenseSub">&nbsp;</p>
+          </div>
+        </article>
+        <article class="card kpi">
+          <div class="kpi-icon balance" aria-hidden="true">=</div>
+          <div>
+            <p class="kpi-label">Net balance</p>
+            <p class="kpi-value" id="kpiBalance">$0.00</p>
+            <p class="kpi-sub" id="kpiBalanceSub">&nbsp;</p>
+          </div>
+        </article>
+        <article class="card kpi">
+          <div class="kpi-icon budget" aria-hidden="true">◎</div>
+          <div class="grow">
+            <p class="kpi-label">Monthly budget left</p>
+            <p class="kpi-value" id="kpiBudget">$0.00</p>
+            <div class="progress" aria-hidden="true"><span id="kpiBudgetBar"></span></div>
+            <p class="kpi-sub" id="kpiBudgetSub">&nbsp;</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Charts -->
+      <section class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <h2>Spending by category</h2>
+          </div>
+          <div class="donut-wrap">
+            <svg id="donut" viewBox="0 0 200 200" role="img" aria-label="Spending by category"></svg>
+            <ul class="legend" id="legend"></ul>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>Last 6 months</h2>
+            <div class="chips-mini">
+              <span class="dot income"></span> Income
+              <span class="dot expense"></span> Expenses
+            </div>
+          </div>
+          <div class="bars" id="bars"></div>
+        </article>
+      </section>
+
+      <section class="grid-2 grid-2-wide">
+        <!-- Transactions -->
+        <article class="card">
+          <div class="card-head wrap">
+            <h2>Transactions</h2>
+            <div class="filters">
+              <input type="search" id="search" placeholder="🔍  Search…" aria-label="Search transactions" />
+              <select id="filterType" aria-label="Filter by type">
+                <option value="all">All types</option>
+                <option value="expense">Expenses</option>
+                <option value="income">Income</option>
+              </select>
+              <select id="filterCategory" aria-label="Filter by category">
+                <option value="all">All categories</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="tx-list" id="txList"></div>
+
+          <div class="empty" id="emptyState" hidden>
+            <div class="empty-emoji">🧾</div>
+            <h3>No transactions this month</h3>
+            <p>Add your first expense or income to see your dashboard come alive.</p>
+            <div class="empty-actions">
+              <button class="btn btn-primary" id="emptyAdd">＋ Add transaction</button>
+              <button class="btn btn-ghost" id="loadSample">Load sample data</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Budgets -->
+        <article class="card">
+          <div class="card-head">
+            <h2>Category budgets</h2>
+            <button class="link-btn" id="editBudgets">Edit</button>
+          </div>
+          <div id="budgetList" class="budget-list"></div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="foot">Your data is stored in your PocketBase database. <span id="syncStatus"></span></footer>
+  </div>
+
+  <!-- Add / edit transaction modal -->
+  <dialog id="txDialog" class="modal">
+    <form id="txForm" method="dialog">
+      <div class="modal-head">
+        <h2 id="txDialogTitle">Add transaction</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+
+      <div class="type-toggle" role="radiogroup" aria-label="Transaction type">
+        <label><input type="radio" name="type" value="expense" checked /><span>Expense</span></label>
+        <label><input type="radio" name="type" value="income" /><span>Income</span></label>
+      </div>
+
+      <label class="field">
+        <span>Amount</span>
+        <div class="amount-input">
+          <span class="currency-symbol" id="currencySymbol">$</span>
+          <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required />
+        </div>
+      </label>
+
+      <div class="field">
+        <span>Category</span>
+        <div class="cat-picker" id="catPicker"></div>
+      </div>
+
+      <div class="row-2">
+        <label class="field">
+          <span>Date</span>
+          <input type="date" name="date" required />
+        </label>
+        <label class="field">
+          <span>Payment method</span>
+          <select name="method">
+            <option>Card</option>
+            <option>Cash</option>
+            <option>Bank transfer</option>
+            <option>UPI / Wallet</option>
+            <option>Other</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Description <small>(optional)</small></span>
+        <input type="text" name="note" maxlength="80" placeholder="e.g. Groceries at the market" />
+      </label>
+
+      <p class="form-error" id="formError" role="alert"></p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="txSubmit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Budgets modal -->
+  <dialog id="budgetDialog" class="modal">
+    <form id="budgetForm" method="dialog">
+      <div class="modal-head">
+        <h2>Monthly budgets</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <p class="muted">Set a limit for each category. Leave blank for no limit.</p>
+      <label class="field">
+        <span>Overall monthly budget</span>
+        <input type="number" name="total" min="0" step="1" placeholder="e.g. 2000" />
+      </label>
+      <div id="budgetFields" class="budget-fields"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save budgets</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings modal -->
+  <dialog id="settingsDialog" class="modal">
+    <form method="dialog">
+      <div class="modal-head">
+        <h2>Settings</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="account-row">
+        <div>
+          <p class="muted">Signed in as</p>
+          <p class="account-email" id="accountEmail"></p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="logoutBtn">Sign out</button>
+      </div>
+      <label class="field">
+        <span>Currency</span>
+        <select id="currencySelect">
+          <option value="USD">US Dollar ($)</option>
+          <option value="EUR">Euro (€)</option>
+          <option value="GBP">British Pound (£)</option>
+          <option value="INR">Indian Rupee (₹)</option>
+          <option value="JPY">Japanese Yen (¥)</option>
+          <option value="CAD">Canadian Dollar (CA$)</option>
+          <option value="AUD">Australian Dollar (A$)</option>
+        </select>
+      </label>
+      <div class="settings-actions">
+        <button type="button" class="btn btn-ghost" id="exportCsv">⬇ Export CSV</button>
+        <label class="btn btn-ghost">
+          ⬆ Import CSV
+          <input type="file" id="importCsv" accept=".csv,text/csv" hidden />
+        </label>
+        <button type="button" class="btn btn-danger" id="clearAll">Delete all data</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-close>Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button class="link-btn" id="toastAction" hidden>Undo</button>
+  </div>
+
+  <script src="vendor/pocketbase.umd.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

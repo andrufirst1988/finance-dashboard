@@ -1,0 +1,4 @@
+# PocketBase database (your private data) and binary
+pb_data/
+pocketbase
+.DS_Store
